@@ -8,8 +8,10 @@ class DashboardScreen extends StatefulWidget {
   State<DashboardScreen> createState() => _DashboardScreenState();
 }
 
-class _DashboardScreenState extends State<DashboardScreen> {
+class _DashboardScreenState extends State<DashboardScreen>
+    with TickerProviderStateMixin {
   String _selectedFilter = 'All'; // 'All', 'In Progress', 'On Hold'
+  late final AnimationController _cardSlideController;
 
   // Sample notes data
   final List<Map<String, dynamic>> _allNotes = [
@@ -53,6 +55,47 @@ class _DashboardScreenState extends State<DashboardScreen> {
       ),
     },
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    _cardSlideController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 800),
+    )..forward();
+  }
+
+  @override
+  void dispose() {
+    _cardSlideController.dispose();
+    super.dispose();
+  }
+
+  void _replayCardAnimations() {
+    _cardSlideController.reset();
+    _cardSlideController.forward();
+  }
+
+  Animation<Offset> _getSlideAnimation(int index, int total) {
+    final start = index / (total + 1);
+    final end = (index + 1) / (total + 1) + 0.4;
+    return Tween<Offset>(
+      begin: const Offset(0, 0.5),
+      end: Offset.zero,
+    ).animate(CurvedAnimation(
+      parent: _cardSlideController,
+      curve: Interval(start, end.clamp(0.0, 1.0), curve: Curves.easeOutCubic),
+    ));
+  }
+
+  Animation<double> _getFadeAnimation(int index, int total) {
+    final start = index / (total + 1);
+    final end = (index + 1) / (total + 1) + 0.4;
+    return Tween<double>(begin: 0.0, end: 1.0).animate(CurvedAnimation(
+      parent: _cardSlideController,
+      curve: Interval(start, end.clamp(0.0, 1.0), curve: Curves.easeOut),
+    ));
+  }
 
   List<Map<String, dynamic>> get _filteredNotes {
     if (_selectedFilter == 'All') {
@@ -162,20 +205,27 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 itemCount: _filteredNotes.length,
                 itemBuilder: (context, index) {
                   final note = _filteredNotes[index];
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 16.0),
-                      child: Material(
-                        color: Colors.transparent,
-                        borderRadius: BorderRadius.circular(16),
-                        child: InkWell(
+                  final total = _filteredNotes.length;
+                  return SlideTransition(
+                    position: _getSlideAnimation(index, total),
+                    child: FadeTransition(
+                      opacity: _getFadeAnimation(index, total),
+                      child: Padding(
+                        padding: const EdgeInsets.only(bottom: 16.0),
+                        child: Material(
+                          color: Colors.transparent,
                           borderRadius: BorderRadius.circular(16),
-                          onTap: () {
-                            _openEdit(note);
-                          },
-                          child: _buildNoteCard(note),
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(16),
+                            onTap: () {
+                              _openEdit(note);
+                            },
+                            child: _buildNoteCard(note),
+                          ),
                         ),
                       ),
-                    );
+                    ),
+                  );
                 },
               ),
             ),
@@ -292,40 +342,54 @@ class _DashboardScreenState extends State<DashboardScreen> {
         setState(() {
           _selectedFilter = label;
         });
+        _replayCardAnimations();
       },
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 350),
+        curve: Curves.easeInOut,
+        padding: EdgeInsets.symmetric(
+          horizontal: isSelected ? 24 : 20,
+          vertical: isSelected ? 12 : 10,
+        ),
         decoration: BoxDecoration(
           color: isSelected ? Colors.black : Colors.white,
           borderRadius: BorderRadius.circular(20),
-          border: isSelected ? null : Border.all(color: Colors.grey[300]!),
+          border: Border.all(
+            color: isSelected ? Colors.black : Colors.grey[300]!,
+          ),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
-              label,
+            AnimatedDefaultTextStyle(
+              duration: const Duration(milliseconds: 350),
+              curve: Curves.easeInOut,
               style: TextStyle(
                 color: isSelected ? Colors.white : Colors.grey[700],
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
                 fontFamily: 'Roboto',
               ),
+              child: Text(label),
             ),
             const SizedBox(width: 8),
-            Container(
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 350),
+              curve: Curves.easeInOut,
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
               decoration: BoxDecoration(
                 color: isSelected ? Colors.white.withOpacity(0.3) : Colors.grey[200],
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: Text(
-                count,
+              child: AnimatedDefaultTextStyle(
+                duration: const Duration(milliseconds: 350),
+                curve: Curves.easeInOut,
                 style: TextStyle(
                   color: isSelected ? Colors.white : Colors.grey[700],
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
                 ),
+                child: Text(count),
               ),
             ),
           ],
@@ -346,14 +410,21 @@ class _DashboardScreenState extends State<DashboardScreen> {
       iconColor = Colors.grey;
     }
     
-    return Container(
+    return Hero(
+      tag: 'note-card-${note['id']}',
+      child: Material(
+        type: MaterialType.transparency,
+        child: Container(
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         gradient: isGradient ? colorValue : null,
         color: isGradient ? null : (colorValue is Color ? colorValue : Colors.grey),
         borderRadius: BorderRadius.circular(16),
       ),
       padding: const EdgeInsets.all(16),
-      child: Column(
+      child: SingleChildScrollView(
+        physics: const NeverScrollableScrollPhysics(),
+        child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Top row with date/time/status and icon
@@ -415,6 +486,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
             overflow: TextOverflow.ellipsis,
           ),
         ],
+      ),
+      ),
+      ),
       ),
     );
   }

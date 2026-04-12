@@ -9,10 +9,14 @@ class LogoScreen extends StatefulWidget {
 }
 
 class _LogoScreenState extends State<LogoScreen> {
+  double _opacity = 0.0;
+
   @override
   void initState() {
     super.initState();
-    // Navigate to sign up screen after 2 seconds
+    Future.microtask(() {
+      if (mounted) setState(() => _opacity = 1.0);
+    });
     Future.delayed(const Duration(seconds: 2), () {
       if (mounted) {
         Navigator.of(context).pushReplacement(
@@ -28,9 +32,13 @@ class _LogoScreenState extends State<LogoScreen> {
       backgroundColor: const Color(0xFFF9F8FD),
       body: SafeArea(
         child: Center(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24.0),
-            child: Row(
+          child: AnimatedOpacity(
+            opacity: _opacity,
+            duration: const Duration(milliseconds: 800),
+            curve: Curves.easeIn,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24.0),
+              child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
@@ -82,6 +90,7 @@ class _LogoScreenState extends State<LogoScreen> {
                 ),
               ],
             ),
+          ),
           ),
         ),
       ),
