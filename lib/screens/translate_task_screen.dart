@@ -9,8 +9,25 @@ class TranslateTaskScreen extends StatefulWidget {
   State<TranslateTaskScreen> createState() => _TranslateTaskScreenState();
 }
 
-class _TranslateTaskScreenState extends State<TranslateTaskScreen> {
+class _TranslateTaskScreenState extends State<TranslateTaskScreen>
+    with SingleTickerProviderStateMixin {
   bool _isArabic = false;
+  late final AnimationController _rotationController;
+
+  @override
+  void initState() {
+    super.initState();
+    _rotationController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 500),
+    );
+  }
+
+  @override
+  void dispose() {
+    _rotationController.dispose();
+    super.dispose();
+  }
 
   List<String> _splitDateTime(String value) {
     final trimmed = value.trim();
@@ -117,15 +134,42 @@ class _TranslateTaskScreenState extends State<TranslateTaskScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                 children: [
-                  _ActionPill(
-                    icon: Icons.language,
-                    label: 'Translate',
-                    isPrimary: true,
+                  InkWell(
                     onTap: () {
+                      _rotationController.forward(from: 0.0);
                       setState(() {
                         _isArabic = true;
                       });
                     },
+                    borderRadius: BorderRadius.circular(10),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF2D2D2D),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          RotationTransition(
+                            turns: CurvedAnimation(
+                              parent: _rotationController,
+                              curve: Curves.easeInOut,
+                            ),
+                            child: const Icon(Icons.language, color: Color(0xFF3B82F6), size: 16),
+                          ),
+                          const SizedBox(width: 6),
+                          const Text(
+                            'Translate',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                   _ActionPill(
                     icon: Icons.keyboard_arrow_down,
@@ -154,18 +198,16 @@ class _ActionPill extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.onTap,
-    this.isPrimary = false,
   });
 
   final IconData icon;
   final String label;
   final VoidCallback onTap;
-  final bool isPrimary;
 
   @override
   Widget build(BuildContext context) {
-    final background = const Color(0xFF2D2D2D);
-    final iconColor = isPrimary ? const Color(0xFF3B82F6) : Colors.white;
+    const background = Color(0xFF2D2D2D);
+    const iconColor = Colors.white;
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(10),

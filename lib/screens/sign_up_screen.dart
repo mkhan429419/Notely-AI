@@ -284,9 +284,32 @@ class _SignUpScreenState extends State<SignUpScreen> {
                 ElevatedButton(
                   onPressed: () {
                     if (_formKey.currentState!.validate()) {
-                      // Handle sign up logic here
                       Navigator.of(context).pushReplacement(
-                        MaterialPageRoute(builder: (context) => const DashboardScreen()),
+                        PageRouteBuilder(
+                          transitionDuration: const Duration(milliseconds: 500),
+                          pageBuilder: (context, animation, secondaryAnimation) =>
+                              const DashboardScreen(),
+                          transitionsBuilder: (context, animation, secondaryAnimation, child) {
+                            final fadeCurve = CurvedAnimation(
+                              parent: animation,
+                              curve: const Interval(0.0, 0.6, curve: Curves.easeIn),
+                            );
+                            final slideCurve = CurvedAnimation(
+                              parent: animation,
+                              curve: Curves.fastOutSlowIn,
+                            );
+                            return FadeTransition(
+                              opacity: fadeCurve,
+                              child: SlideTransition(
+                                position: Tween<Offset>(
+                                  begin: const Offset(0, 0.06),
+                                  end: Offset.zero,
+                                ).animate(slideCurve),
+                                child: child,
+                              ),
+                            );
+                          },
+                        ),
                       );
                     }
                   },
