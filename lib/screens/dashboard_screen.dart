@@ -61,7 +61,7 @@ class _DashboardScreenState extends State<DashboardScreen>
     super.initState();
     _cardSlideController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 800),
+      duration: const Duration(milliseconds: 900),
     )..forward();
   }
 
@@ -77,23 +77,25 @@ class _DashboardScreenState extends State<DashboardScreen>
   }
 
   Animation<Offset> _getSlideAnimation(int index, int total) {
-    final start = index / (total + 1);
-    final end = (index + 1) / (total + 1) + 0.4;
+    final staggerDelay = 0.15;
+    final start = (index * staggerDelay).clamp(0.0, 0.5);
+    final end = (start + 0.55).clamp(0.0, 1.0);
     return Tween<Offset>(
-      begin: const Offset(0, 0.5),
+      begin: const Offset(0, 0.15),
       end: Offset.zero,
     ).animate(CurvedAnimation(
       parent: _cardSlideController,
-      curve: Interval(start, end.clamp(0.0, 1.0), curve: Curves.easeOutCubic),
+      curve: Interval(start, end, curve: Curves.easeOutCubic),
     ));
   }
 
   Animation<double> _getFadeAnimation(int index, int total) {
-    final start = index / (total + 1);
-    final end = (index + 1) / (total + 1) + 0.4;
+    final staggerDelay = 0.15;
+    final start = (index * staggerDelay).clamp(0.0, 0.5);
+    final fadeEnd = (start + 0.4).clamp(0.0, 1.0);
     return Tween<double>(begin: 0.0, end: 1.0).animate(CurvedAnimation(
       parent: _cardSlideController,
-      curve: Interval(start, end.clamp(0.0, 1.0), curve: Curves.easeOut),
+      curve: Interval(start, fadeEnd, curve: Curves.easeIn),
     ));
   }
 
@@ -251,7 +253,6 @@ class _DashboardScreenState extends State<DashboardScreen>
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceAround,
               children: [
-                // Add Note Button (Purple circular with document icon and plus)
                 GestureDetector(
                   onTap: () {
                     ScaffoldMessenger.of(context).showSnackBar(
@@ -261,19 +262,14 @@ class _DashboardScreenState extends State<DashboardScreen>
                   child: Container(
                     width: 56,
                     height: 56,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFA78BFA), // Match login/signup button theme
+                    decoration: const BoxDecoration(
+                      color: Color(0xFFA78BFA),
                       shape: BoxShape.circle,
                     ),
-                    child: Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        const Icon(
-                          Icons.note_add,
-                          color: Colors.white,
-                          size: 28,
-                        ),
-                      ],
+                    child: const Icon(
+                      Icons.note_add,
+                      color: Colors.white,
+                      size: 28,
                     ),
                   ),
                 ),
