@@ -90,13 +90,13 @@ class _TranslateTaskScreenState extends State<TranslateTaskScreen>
               ),
           ],
         ),
-        actions: [
+        actions: const [
           Padding(
-            padding: const EdgeInsets.only(right: 16.0),
+            padding: EdgeInsets.only(right: 16.0),
             child: CircleAvatar(
               radius: 18,
-              backgroundColor: const Color(0xFF6B46C1),
-              backgroundImage: const AssetImage('assets/images/profile_picture.png'),
+              backgroundColor: Color(0xFF6B46C1),
+              backgroundImage: AssetImage('assets/images/profile_picture.png'),
             ),
           ),
         ],

@@ -1,5 +1,20 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../models/session_user.dart';
+import '../providers/auth_provider.dart';
 import 'edit_task_screen.dart';
+import 'login_screen.dart';
+
+String profileMenuDisplayName(SessionUser? user) {
+  if (user == null) return 'User';
+  final n = user.name.trim();
+  if (n.isNotEmpty) return n;
+  final e = user.email;
+  final i = e.indexOf('@');
+  if (i > 0) return e.substring(0, i);
+  return 'User';
+}
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -77,7 +92,7 @@ class _DashboardScreenState extends State<DashboardScreen>
   }
 
   Animation<Offset> _getSlideAnimation(int index, int total) {
-    final staggerDelay = 0.15;
+    const staggerDelay = 0.15;
     final start = (index * staggerDelay).clamp(0.0, 0.5);
     final end = (start + 0.55).clamp(0.0, 1.0);
     return Tween<Offset>(
@@ -90,7 +105,7 @@ class _DashboardScreenState extends State<DashboardScreen>
   }
 
   Animation<double> _getFadeAnimation(int index, int total) {
-    final staggerDelay = 0.15;
+    const staggerDelay = 0.15;
     final start = (index * staggerDelay).clamp(0.0, 0.5);
     final fadeEnd = (start + 0.4).clamp(0.0, 1.0);
     return Tween<double>(begin: 0.0, end: 1.0).animate(CurvedAnimation(
@@ -134,11 +149,17 @@ class _DashboardScreenState extends State<DashboardScreen>
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      // Profile picture
-                      CircleAvatar(
-                        radius: 24,
-                        backgroundColor: const Color(0xFF6B46C1),
-                        backgroundImage: const AssetImage('assets/images/profile_picture.png'),
+                      _ProfileMenu(
+                        displayName: profileMenuDisplayName(context.watch<AuthProvider>().user),
+                        email: context.watch<AuthProvider>().user?.email ?? '',
+                        onLogout: () async {
+                          await context.read<AuthProvider>().logout();
+                          if (!context.mounted) return;
+                          Navigator.of(context).pushAndRemoveUntil(
+                            MaterialPageRoute<void>(builder: (_) => const LoginScreen()),
+                            (_) => false,
+                          );
+                        },
                       ),
                       // Search and Plus icons
                       Row(
@@ -240,7 +261,7 @@ class _DashboardScreenState extends State<DashboardScreen>
           color: const Color(0xFFF9F8FD),
           boxShadow: [
             BoxShadow(
-              color: Colors.grey.withOpacity(0.2),
+              color: Colors.grey.withValues(alpha: 0.2),
               spreadRadius: 1,
               blurRadius: 5,
               offset: const Offset(0, -2),
@@ -374,7 +395,7 @@ class _DashboardScreenState extends State<DashboardScreen>
               curve: Curves.easeInOut,
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
               decoration: BoxDecoration(
-                color: isSelected ? Colors.white.withOpacity(0.3) : Colors.grey[200],
+                color: isSelected ? Colors.white.withValues(alpha: 0.3) : Colors.grey[200],
                 borderRadius: BorderRadius.circular(10),
               ),
               child: AnimatedDefaultTextStyle(
@@ -485,6 +506,290 @@ class _DashboardScreenState extends State<DashboardScreen>
       ),
       ),
       ),
+      ),
+    );
+  }
+}
+
+// Account dropdown palette (matches reference: neutral grays, soft surfaces).
+const Color _kAccountMenuGrayText = Color(0xFF6B7280);
+const Color _kAccountMenuGrayBorder = Color(0xFFE5E7EB);
+const Color _kAccountMenuGrayBg = Color(0xFFF3F4F6);
+const Color _kAccountMenuPrimaryText = Color(0xFF111827);
+
+/// Profile avatar + account dropdown (reference-style card: header strip, rows, divider, sign out).
+class _ProfileMenu extends StatelessWidget {
+  const _ProfileMenu({
+    required this.displayName,
+    required this.email,
+    required this.onLogout,
+  });
+
+  final String displayName;
+  final String email;
+  final VoidCallback onLogout;
+
+  static const Color _fabPurple = Color(0xFFA78BFA);
+
+  @override
+  Widget build(BuildContext context) {
+    return MenuAnchor(
+      style: MenuStyle(
+        backgroundColor: WidgetStateProperty.all(Colors.transparent),
+        surfaceTintColor: WidgetStateProperty.all(Colors.transparent),
+        elevation: WidgetStateProperty.all(0),
+        shadowColor: WidgetStateProperty.all(Colors.transparent),
+        padding: WidgetStateProperty.all(EdgeInsets.zero),
+        shape: WidgetStateProperty.all(
+          const RoundedRectangleBorder(side: BorderSide.none),
+        ),
+      ),
+      alignmentOffset: const Offset(-8, 6),
+      builder: (context, controller, child) {
+        return Material(
+          color: Colors.transparent,
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: () {
+              if (controller.isOpen) {
+                controller.close();
+              } else {
+                controller.open();
+              }
+            },
+            child: Ink(
+              width: 48,
+              height: 48,
+              decoration: const BoxDecoration(
+                color: _fabPurple,
+                shape: BoxShape.circle,
+              ),
+              child: const Center(
+                child: Icon(Icons.person_rounded, color: Colors.white, size: 26),
+              ),
+            ),
+          ),
+        );
+      },
+      menuChildren: [
+        _UserMenuCard(
+          displayName: displayName,
+          email: email,
+          onLogout: onLogout,
+        ),
+      ],
+    );
+  }
+}
+
+class _UserMenuCard extends StatelessWidget {
+  const _UserMenuCard({
+    required this.displayName,
+    required this.email,
+    required this.onLogout,
+  });
+
+  final String displayName;
+  final String email;
+  final VoidCallback onLogout;
+
+  @override
+  Widget build(BuildContext context) {
+    void showSnack(String message) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Material(
+        color: Colors.white,
+        elevation: 16,
+        shadowColor: Colors.black.withValues(alpha: 0.08),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(26),
+          side: const BorderSide(color: _kAccountMenuGrayBorder),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minWidth: 280, maxWidth: 308),
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Container(
+                  padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+                  decoration: BoxDecoration(
+                    color: _kAccountMenuGrayBg,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: _kAccountMenuGrayBorder),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              displayName,
+                              style: const TextStyle(
+                                fontFamily: 'Roboto',
+                                fontSize: 17,
+                                fontWeight: FontWeight.w700,
+                                color: _kAccountMenuPrimaryText,
+                                height: 1.2,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              email.isEmpty ? '—' : email,
+                              style: const TextStyle(
+                                fontFamily: 'Roboto',
+                                fontSize: 13,
+                                fontWeight: FontWeight.w400,
+                                color: _kAccountMenuGrayText,
+                                height: 1.25,
+                              ),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      _GradientRingAvatar(initial: displayName.isNotEmpty ? displayName[0] : '?'),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 10),
+                _AccountDropdownRow(
+                  icon: Icons.verified_outlined,
+                  label: 'Profile',
+                  selected: true,
+                  onTap: () => showSnack('Profile'),
+                ),
+                const SizedBox(height: 6),
+                const Divider(height: 1, thickness: 1, color: _kAccountMenuGrayBorder),
+                const SizedBox(height: 6),
+                _AccountDropdownRow(
+                  icon: Icons.info_outline_rounded,
+                  label: 'Help center',
+                  verticalPadding: 10,
+                  onTap: () => showSnack('Help center'),
+                ),
+                _AccountDropdownRow(
+                  icon: Icons.logout_rounded,
+                  label: 'Sign out',
+                  verticalPadding: 10,
+                  onTap: onLogout,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _GradientRingAvatar extends StatelessWidget {
+  const _GradientRingAvatar({required this.initial});
+
+  final String initial;
+
+  @override
+  Widget build(BuildContext context) {
+    final letter = initial.toUpperCase();
+    return Container(
+      width: 50,
+      height: 50,
+      padding: const EdgeInsets.all(2.5),
+      decoration: const BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Color(0xFFF472B6),
+            Color(0xFFFB923C),
+            Color(0xFFFACC15),
+          ],
+        ),
+      ),
+      child: Container(
+        decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white),
+        padding: const EdgeInsets.all(2),
+        child: CircleAvatar(
+          backgroundColor: _kAccountMenuGrayBg,
+          child: Text(
+            letter,
+            style: const TextStyle(
+              fontFamily: 'Roboto',
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+              color: _kAccountMenuPrimaryText,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AccountDropdownRow extends StatelessWidget {
+  const _AccountDropdownRow({
+    required this.icon,
+    required this.label,
+    this.selected = false,
+    required this.onTap,
+    this.verticalPadding = 12,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+  final double verticalPadding;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 2),
+      child: Material(
+        color: selected ? _kAccountMenuGrayBg : Colors.transparent,
+        borderRadius: BorderRadius.circular(12),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: () {
+            MenuController.maybeOf(context)?.close();
+            Future.microtask(onTap);
+          },
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: 12, vertical: verticalPadding),
+            child: Row(
+              children: [
+                Icon(icon, size: 22, color: _kAccountMenuGrayText),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    label,
+                    style: const TextStyle(
+                      fontFamily: 'Roboto',
+                      fontSize: 15,
+                      fontWeight: FontWeight.w500,
+                      color: _kAccountMenuPrimaryText,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

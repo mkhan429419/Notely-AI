@@ -1,20 +1,28 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:notely_ai/bootstrap.dart';
 import 'package:notely_ai/main.dart';
 
-void main() {
-  testWidgets('App loads correctly', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const NotelyAIApp());
+import 'memory_token_storage.dart';
 
-    // Verify that the logo screen is displayed
+void main() {
+  testWidgets('Splash shows title then navigates to login', (WidgetTester tester) async {
+    WidgetsFlutterBinding.ensureInitialized();
+    final auth = await bootstrapAuth(tokenStorage: MemoryTokenStorage());
+    await tester.pumpWidget(NotelyAIApp(authProvider: auth));
+
     expect(find.text('Notely AI'), findsOneWidget);
+
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pump();
+
+    expect(
+      find.descendant(
+        of: find.byType(AppBar),
+        matching: find.text('Log in'),
+      ),
+      findsOneWidget,
+    );
   });
 }
