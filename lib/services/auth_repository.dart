@@ -25,6 +25,8 @@ class AuthRepository {
 
   Future<void> clearSession() => _tokenStorage.clearAccessToken();
 
+  Future<String?> readAccessToken() => _tokenStorage.readAccessToken();
+
   Future<({SessionUser user, String token})> register({
     required String email,
     required String password,

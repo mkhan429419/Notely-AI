@@ -9,8 +9,8 @@ import 'memory_token_storage.dart';
 void main() {
   testWidgets('Splash shows title then navigates to login', (WidgetTester tester) async {
     WidgetsFlutterBinding.ensureInitialized();
-    final auth = await bootstrapAuth(tokenStorage: MemoryTokenStorage());
-    await tester.pumpWidget(NotelyAIApp(authProvider: auth));
+    final boot = await bootstrapApp(tokenStorage: MemoryTokenStorage());
+    await tester.pumpWidget(NotelyAIApp(authProvider: boot.auth, notesProvider: boot.notes));
 
     expect(find.text('Notely AI'), findsOneWidget);
 

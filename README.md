@@ -21,6 +21,41 @@ npm run dev
 
 Health check: `curl http://127.0.0.1:3000/health`
 
+### Notes API (per-user, MongoDB)
+
+All routes require `Authorization: Bearer <JWT>` (same token as login/register).
+
+| Method | Path | Description |
+|--------|------|-------------|
+| `GET` | `/api/notes` | List notes for the signed-in user only |
+| `POST` | `/api/notes` | Create a note (body: `title`, `description`, `status`, `iconCodePoint`, `colorStartArgb`, `colorEndArgb`, optional `items`, optional `tasks`) |
+| `PATCH` | `/api/notes/:id` | Update a note **only if it belongs to the user** |
+| `DELETE` | `/api/notes/:id` | Delete a note **only if it belongs to the user** |
+| `POST` | `/api/notes/:id/extract-tasks` | Run Groq extraction on the note body; replaces stored `tasks` on that note |
+
+Optional fields on create/update include `tasks`: objects with `title` and `status` (`not_started`, `in_progress`, or `completed`). Extraction overwrites `tasks` on that note.
+
+The Flutter app loads and saves notes through these endpoints (no direct Mongo access from the client).
+
+### Task extraction (Groq, server-side key)
+
+Set **`GROQ_API_KEY`** in `server/.env` (never in the Flutter app). Create a key at [Groq Console](https://console.groq.com/). Optional **`GROQ_MODEL`** (default `llama-3.3-70b-versatile`).
+
+Non‑English or translated notes: extraction **normalizes the note text to English** via Google Translate, runs Groq on that English text, then **translates task titles back** to the detected note language so the app shows tasks in the same language as the note. That requires **`GOOGLE_TRANSLATE_API_KEY`** (same key as `/api/translate`). Without it, Groq receives the raw note text only.
+
+If the Groq key is missing, `POST /api/notes/:id/extract-tasks` returns **503** with code `MISSING_GROQ_KEY`.
+
+**Debugging extraction:** Watch the API terminal for lines prefixed with `[extract-tasks]` (each line includes `noteId=…` when known). Set **`EXTRACT_TASKS_DEBUG=1`** in `server/.env` for longer previews of translated text and the Groq prompt/model reply, then restart the server.
+
+### Translate API (Google Cloud Translation, server-side key)
+
+All routes require `Authorization: Bearer <JWT>`. The **`GOOGLE_TRANSLATE_API_KEY`** must be set in `server/.env` (never in the Flutter app). Enable [**Cloud Translation API**](https://cloud.google.com/translate/docs/setup) for your Google Cloud project.
+
+| Method | Path | Description |
+|--------|------|-------------|
+| `GET` | `/api/translate/languages` | Full list of supported languages (`?displayLanguage=en` for English names) |
+| `POST` | `/api/translate` | Translate note fields: JSON `{ "target": "es", "title": "...", "description": "...", "items": ["..."], "source": "en" }` (`items` optional bullet lines; `source` optional) |
+
 ### Flutter: point to your API
 
 Default base URL is `http://127.0.0.1:3000` (iOS simulator / desktop).
@@ -83,18 +118,23 @@ flutter run
 
 ```
 lib/
-  bootstrap.dart                 # Wires storage + API + AuthProvider
+  bootstrap.dart                 # Wires storage + API + AuthProvider + NotesProvider
   main.dart
   core/
     config/api_config.dart       # API_BASE_URL dart-define
     validators/auth_validators.dart
   models/session_user.dart
+  models/note.dart
+  models/translate_language.dart
   providers/auth_provider.dart
+  providers/notes_provider.dart
   services/
     token_storage.dart
     secure_token_storage.dart
     auth_api_client.dart
     auth_repository.dart
+    notes_api_client.dart
+    translate_api_client.dart
   screens/
     logo_screen.dart
     login_screen.dart
@@ -105,7 +145,10 @@ lib/
 server/
   src/index.js                   # Express app
   src/routes/authRoutes.js
+  src/routes/notesRoutes.js
+  src/routes/translateRoutes.js
   src/routes/resetPasswordPage.js
+  src/services/googleTranslate.js
   src/services/mail.js
   src/models/User.js
 ```

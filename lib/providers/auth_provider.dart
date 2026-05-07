@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../models/session_user.dart';
 import '../services/auth_api_client.dart';
 import '../services/auth_repository.dart';
+import '../services/translate_api_client.dart';
 
 class AuthProvider extends ChangeNotifier {
   AuthProvider(this._repository);
@@ -28,6 +29,8 @@ class AuthProvider extends ChangeNotifier {
     _user = null;
     notifyListeners();
   }
+
+  Future<String?> readAccessToken() => _repository.readAccessToken();
 
   Future<void> register({
     required String email,
@@ -66,6 +69,7 @@ class AuthProvider extends ChangeNotifier {
 
   String readableMessage(Object error) {
     if (error is AuthApiException) return error.message;
+    if (error is TranslateApiException) return error.message;
     return 'Something went wrong. Please try again.';
   }
 }

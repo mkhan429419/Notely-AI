@@ -3,6 +3,8 @@ import express from 'express';
 import cors from 'cors';
 import rateLimit from 'express-rate-limit';
 import authRoutes from './routes/authRoutes.js';
+import notesRoutes from './routes/notesRoutes.js';
+import translateRoutes from './routes/translateRoutes.js';
 import { resetPasswordPageHandler } from './routes/resetPasswordPage.js';
 import { connectDb } from './config/db.js';
 
@@ -10,7 +12,7 @@ const app = express();
 const port = Number(process.env.PORT) || 3000;
 
 app.disable('x-powered-by');
-app.use(express.json({ limit: '32kb' }));
+app.use(express.json({ limit: '256kb' }));
 
 const corsOrigin = process.env.CORS_ORIGIN || '*';
 app.use(
@@ -28,6 +30,24 @@ const authLimiter = rateLimit({
 });
 
 app.use('/api/auth', authLimiter, authRoutes);
+
+const notesLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 300,
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+app.use('/api/notes', notesLimiter, notesRoutes);
+
+const translateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 120,
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+app.use('/api/translate', translateLimiter, translateRoutes);
 
 /** Browser page linked from password-reset emails */
 app.get('/reset-password-page', resetPasswordPageHandler);

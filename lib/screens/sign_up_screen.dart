@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../core/validators/auth_validators.dart';
 import '../providers/auth_provider.dart';
+import '../providers/notes_provider.dart';
 import 'dashboard_screen.dart';
 import 'login_screen.dart';
 
@@ -44,6 +45,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
         password: _passwordController.text,
         name: _usernameController.text.trim(),
       );
+      if (!mounted) return;
+      await context.read<NotesProvider>().load();
       if (!mounted) return;
       await Navigator.of(context).pushReplacement(
         PageRouteBuilder<void>(
