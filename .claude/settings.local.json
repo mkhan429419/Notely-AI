@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(Remove-Item -Force lib/services/gemini_service.dart, lib/services/task_service.dart, lib/services/search_filter_service.dart, lib/widgets/ai_panel_widget.dart, lib/widgets/task_list_widget.dart, lib/models/gemini_response.dart, lib/screens/search_filter_screen.dart)",
+      "Bash(Write-Host \"Done\")",
+      "Bash(flutter pub *)"
+    ]
+  }
+}

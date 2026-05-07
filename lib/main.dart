@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'screens/logo_screen.dart';
+import 'config/app_config.dart';
 
-void main() {
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await AppConfig.initialize();
   runApp(const NotelyAIApp());
 }
 

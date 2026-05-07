@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import '../services/auth_service.dart';
 import 'sign_up_screen.dart';
+import 'dashboard_screen.dart';
 
 class LogoScreen extends StatefulWidget {
   const LogoScreen({super.key});
@@ -17,13 +19,21 @@ class _LogoScreenState extends State<LogoScreen> {
     Future.microtask(() {
       if (mounted) setState(() => _opacity = 1.0);
     });
-    Future.delayed(const Duration(seconds: 2), () {
-      if (mounted) {
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (context) => const SignUpScreen()),
-        );
-      }
-    });
+    _navigateAfterSplash();
+  }
+
+  Future<void> _navigateAfterSplash() async {
+    await Future.delayed(const Duration(seconds: 2));
+    if (!mounted) return;
+    await AuthService.instance.loadFromPrefs();
+    if (!mounted) return;
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(
+        builder: (_) => AuthService.instance.isLoggedIn
+            ? const DashboardScreen()
+            : const SignUpScreen(),
+      ),
+    );
   }
 
   @override
