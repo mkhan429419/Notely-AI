@@ -303,12 +303,15 @@ class _TasksScreenState extends State<TasksScreen> {
                     child: Text(
                       _weekRangeLabel(visibleMonday),
                       textAlign: TextAlign.center,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
                         color: Colors.grey.shade700,
                         letterSpacing: 0.15,
                         fontFamily: 'Roboto',
+                        height: 1.25,
                       ),
                     ),
                   ),
@@ -464,7 +467,7 @@ class _TasksWeekDayCell extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(18),
         splashColor: _purple.withValues(alpha: 0.08),
-        child: AnimatedContainer(
+          child: AnimatedContainer(
           duration: const Duration(milliseconds: 220),
           curve: Curves.easeOutCubic,
           padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
@@ -480,31 +483,35 @@ class _TasksWeekDayCell extends StatelessWidget {
                   )
                 : null,
           ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text(weekdayShort[day.weekday - 1], style: weekdayStyle),
-              const SizedBox(height: 5),
-              Text('${day.day}', style: dayNumStyle),
-              SizedBox(
-                height: 10,
-                child: isToday
-                    ? Align(
-                        alignment: Alignment.bottomCenter,
-                        child: Container(
-                          width: 5,
-                          height: 5,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: isSelected
-                                ? Colors.white.withValues(alpha: 0.55)
-                                : _purple.withValues(alpha: 0.45),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(weekdayShort[day.weekday - 1], style: weekdayStyle),
+                const SizedBox(height: 5),
+                Text('${day.day}', style: dayNumStyle),
+                SizedBox(
+                  height: 10,
+                  child: isToday
+                      ? Align(
+                          alignment: Alignment.bottomCenter,
+                          child: Container(
+                            width: 5,
+                            height: 5,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: isSelected
+                                  ? Colors.white.withValues(alpha: 0.55)
+                                  : _purple.withValues(alpha: 0.45),
+                            ),
                           ),
-                        ),
-                      )
-                    : null,
-              ),
-            ],
+                        )
+                      : null,
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -521,42 +528,47 @@ class _EmptyDayTasksState extends StatelessWidget {
   Widget build(BuildContext context) {
     final formatted = MaterialLocalizations.of(context).formatMediumDate(selectedDate);
 
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              Icons.calendar_month_outlined,
-              size: 52,
-              color: Colors.grey.shade400,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        return SingleChildScrollView(
+          padding: const EdgeInsets.all(32),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: constraints.maxHeight),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  Icons.calendar_month_outlined,
+                  size: 52,
+                  color: Colors.grey.shade400,
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  'No tasks for this day',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.grey.shade700,
+                    fontFamily: 'Roboto',
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  '$formatted — pick another date above, or tap the calendar icon on a task to schedule it.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 14,
+                    height: 1.45,
+                    color: Colors.grey.shade600,
+                    fontFamily: 'Roboto',
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 16),
-            Text(
-              'No tasks for this day',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
-                color: Colors.grey.shade700,
-                fontFamily: 'Roboto',
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              '$formatted — pick another date above, or tap the calendar icon on a task to schedule it.',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 14,
-                height: 1.45,
-                color: Colors.grey.shade600,
-                fontFamily: 'Roboto',
-              ),
-            ),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 }
@@ -568,39 +580,44 @@ class _TasksSearchEmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              Icons.search_off_rounded,
-              size: 52,
-              color: Colors.grey.shade400,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        return SingleChildScrollView(
+          padding: const EdgeInsets.all(32),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: constraints.maxHeight),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  Icons.search_off_rounded,
+                  size: 52,
+                  color: Colors.grey.shade400,
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  'No tasks match your search',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.grey.shade700,
+                    fontFamily: 'Roboto',
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextButton(
+                  onPressed: onClearSearch,
+                  child: const Text(
+                    'Clear search',
+                    style: TextStyle(fontFamily: 'Roboto', fontWeight: FontWeight.w600),
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 16),
-            Text(
-              'No tasks match your search',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
-                color: Colors.grey.shade700,
-                fontFamily: 'Roboto',
-              ),
-            ),
-            const SizedBox(height: 12),
-            TextButton(
-              onPressed: onClearSearch,
-              child: const Text(
-                'Clear search',
-                style: TextStyle(fontFamily: 'Roboto', fontWeight: FontWeight.w600),
-              ),
-            ),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 }
@@ -610,42 +627,47 @@ class _EmptyTasksState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              Icons.event_note_rounded,
-              size: 56,
-              color: Colors.grey.shade400,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        return SingleChildScrollView(
+          padding: const EdgeInsets.all(32),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: constraints.maxHeight),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  Icons.event_note_rounded,
+                  size: 56,
+                  color: Colors.grey.shade400,
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  'No extracted tasks yet',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.grey.shade700,
+                    fontFamily: 'Roboto',
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Use + above to add a task, or open a note and extract tasks.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 14,
+                    height: 1.45,
+                    color: Colors.grey.shade600,
+                    fontFamily: 'Roboto',
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 16),
-            Text(
-              'No extracted tasks yet',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
-                color: Colors.grey.shade700,
-                fontFamily: 'Roboto',
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Use + above to add a task, or open a note and extract tasks.',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 14,
-                height: 1.45,
-                color: Colors.grey.shade600,
-                fontFamily: 'Roboto',
-              ),
-            ),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 }
@@ -916,70 +938,78 @@ class _GradientTaskCardState extends State<_GradientTaskCard> {
 
     final borderColor = Colors.white.withValues(alpha: 0.38);
 
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Expanded(
-          child: TextField(
-            controller: _titleCtrl,
-            focusNode: _titleFocus,
-            enabled: !_savingTitle,
-            maxLines: null,
-            minLines: 1,
-            style: const TextStyle(
-              fontSize: 17,
-              fontWeight: FontWeight.bold,
-              color: Colors.white,
-              fontFamily: 'Roboto',
-              height: 1.3,
-            ),
-            cursorColor: Colors.white,
-            decoration: InputDecoration(
-              isDense: true,
-              filled: true,
-              fillColor: Colors.black.withValues(alpha: 0.2),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide(color: borderColor),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide(color: borderColor),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.9), width: 2),
-              ),
-              contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            ),
-            textCapitalization: TextCapitalization.sentences,
-            textInputAction: TextInputAction.done,
-            onSubmitted: (_) => _submitTitle(),
+        TextField(
+          controller: _titleCtrl,
+          focusNode: _titleFocus,
+          enabled: !_savingTitle,
+          maxLines: null,
+          minLines: 1,
+          style: const TextStyle(
+            fontSize: 17,
+            fontWeight: FontWeight.bold,
+            color: Colors.white,
+            fontFamily: 'Roboto',
+            height: 1.3,
           ),
+          cursorColor: Colors.white,
+          decoration: InputDecoration(
+            isDense: true,
+            filled: true,
+            fillColor: Colors.black.withValues(alpha: 0.2),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(color: borderColor),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(color: borderColor),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.9), width: 2),
+            ),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          ),
+          textCapitalization: TextCapitalization.sentences,
+          textInputAction: TextInputAction.done,
+          onSubmitted: (_) => _submitTitle(),
         ),
         if (_savingTitle)
           const Padding(
-            padding: EdgeInsets.only(left: 6, top: 10),
-            child: SizedBox(
-              width: 22,
-              height: 22,
-              child: CircularProgressIndicator(strokeWidth: 2.2, color: Colors.white),
+            padding: EdgeInsets.only(top: 10),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: SizedBox(
+                width: 22,
+                height: 22,
+                child: CircularProgressIndicator(strokeWidth: 2.2, color: Colors.white),
+              ),
             ),
           )
-        else ...[
-          IconButton(
-            visualDensity: VisualDensity.compact,
-            tooltip: 'Save title',
-            icon: const Icon(Icons.check_rounded, color: Colors.white),
-            onPressed: _submitTitle,
+        else
+          Align(
+            alignment: Alignment.centerRight,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                IconButton(
+                  visualDensity: VisualDensity.compact,
+                  tooltip: 'Save title',
+                  icon: const Icon(Icons.check_rounded, color: Colors.white),
+                  onPressed: _submitTitle,
+                ),
+                IconButton(
+                  visualDensity: VisualDensity.compact,
+                  tooltip: 'Cancel',
+                  icon: Icon(Icons.close_rounded, color: Colors.white.withValues(alpha: 0.88)),
+                  onPressed: _cancelTitleEdit,
+                ),
+              ],
+            ),
           ),
-          IconButton(
-            visualDensity: VisualDensity.compact,
-            tooltip: 'Cancel',
-            icon: Icon(Icons.close_rounded, color: Colors.white.withValues(alpha: 0.88)),
-            onPressed: _cancelTitleEdit,
-          ),
-        ],
       ],
     );
   }
@@ -1030,65 +1060,72 @@ class _GradientTaskCardState extends State<_GradientTaskCard> {
                   padding: const EdgeInsets.only(top: 6),
                   child: Text(
                     status.label,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w800,
                       letterSpacing: 0.35,
                       color: Colors.white.withValues(alpha: 0.96),
                       fontFamily: 'Roboto',
+                      height: 1.25,
                     ),
                   ),
                 ),
               ),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Tooltip(
-                    message: 'Delete task',
-                    child: Material(
-                      color: Colors.transparent,
-                      child: InkWell(
-                        onTap: widget.onDelete,
-                        borderRadius: BorderRadius.circular(12),
-                        splashColor: _chipPurple.withValues(alpha: 0.14),
-                        highlightColor: _chipPurple.withValues(alpha: 0.08),
-                        child: Ink(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.22),
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: Colors.white.withValues(alpha: 0.38)),
-                          ),
-                          child: Icon(
-                            Icons.delete_outline_rounded,
-                            size: 18,
-                            color: Colors.white.withValues(alpha: 0.95),
-                          ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Wrap(
+              alignment: WrapAlignment.start,
+              spacing: 8,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                TaskStatusChipMenu(
+                  status: task.statusValue,
+                  noteId: task.noteId,
+                  taskIndex: task.taskIndex,
+                  lightOnDark: true,
+                  dense: true,
+                ),
+                TaskDueDateMenuButton(
+                  noteId: task.noteId,
+                  noteUpdatedAtMs: task.noteUpdatedAtMs,
+                  taskIndex: task.taskIndex,
+                  task: task.noteTask,
+                  lightOnDark: true,
+                  dense: false,
+                ),
+                Tooltip(
+                  message: 'Delete task',
+                  child: Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      onTap: widget.onDelete,
+                      borderRadius: BorderRadius.circular(12),
+                      splashColor: _chipPurple.withValues(alpha: 0.14),
+                      highlightColor: _chipPurple.withValues(alpha: 0.08),
+                      child: Ink(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.22),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: Colors.white.withValues(alpha: 0.38)),
+                        ),
+                        child: Icon(
+                          Icons.delete_outline_rounded,
+                          size: 18,
+                          color: Colors.white.withValues(alpha: 0.95),
                         ),
                       ),
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  TaskDueDateMenuButton(
-                    noteId: task.noteId,
-                    noteUpdatedAtMs: task.noteUpdatedAtMs,
-                    taskIndex: task.taskIndex,
-                    task: task.noteTask,
-                    lightOnDark: true,
-                    dense: false,
-                  ),
-                  const SizedBox(width: 8),
-                  TaskStatusChipMenu(
-                    status: task.statusValue,
-                    noteId: task.noteId,
-                    taskIndex: task.taskIndex,
-                    lightOnDark: true,
-                    dense: true,
-                  ),
-                ],
-              ),
-            ],
+                ),
+              ],
+            ),
           ),
           if (task.timeLabel != null) ...[
             const SizedBox(height: 12),
